@@ -1,27 +1,20 @@
-// ============================================================================
-// [CLAVE EXPOSICIÓN 1] REGLAS SINTÁCTICAS FUNDAMENTALES DE JSX
-// ----------------------------------------------------------------------------
-// 1. UN SOLO ELEMENTO RAÍZ: Un componente debe devolver un único nodo padre.
-//    Para evitar <div> innecesarios en el DOM, usamos Fragmentos: <> ... </>
-// 2. CIERRE OBLIGATORIO: Etiquetas vacías como <input />, <br />, <hr />
-//    SIEMPRE deben cerrarse con `/`.
-// 3. PALABRAS RESERVADAS DE JS:
-//    - En HTML: class="..."   -> En JSX: className="..."
-//    - En HTML: for="..."     -> En JSX: htmlFor="..."
-// 4. MAYÚSCULAS VS MINÚSCULAS:
-//    - <button> (minúscula)   -> Etiqueta HTML nativa
-//    - <EtiquetaInfo /> (May) -> Componente personalizado de React
-// ============================================================================
+import { useState } from 'react';
 
-// Pequeño componente auxiliar (obligatoriamente empieza en MAYÚSCULA)
+// [CLAVE EXPOSICIÓN 1] REGLAS SINTÁCTICAS FUNDAMENTALES DE JSX
+// Fragmentos (<>...</>), cierre obligatorio (<input />, <br />), className, htmlFor
+// y componentes personalizados empezando por mayúscula.
+
 function EtiquetaInfo({ texto }) {
   return <span className="pill">{texto}</span>;
 }
 
 export default function SintaxisYFragmentos() {
-  // Este bloque demuestra el uso de Fragment (<>...</>):
-  // Si inspeccionas el DOM en el navegador (F12), verás que el Fragment
-  // NO crea ningún <div> extra envolviendo las tarjetas.
+  const [nombreAlumno, setNombreAlumno] = useState('');
+
+  const nombreLimpio = nombreAlumno.trim();
+  const tieneError = nombreAlumno.length > 0 && nombreLimpio.length < 3;
+  const esValido = nombreLimpio.length >= 3;
+
   return (
     <>
       <section className="card">
@@ -33,30 +26,42 @@ export default function SintaxisYFragmentos() {
 
         <div className="grid-2">
           <div className="box box-success">
-            <h3>Atributos adaptados a JavaScript</h3>
-            {/* Comentario en JSX: siempre entre llaves y sintaxis de bloque JS */}
+            <h3>Atributos adaptados a JavaScript y validación</h3>
             <label htmlFor="campo-alumno">
               Nombre del alumno (<code className="code-inline">htmlFor</code> en lugar de <code className="code-inline">for</code>):
             </label>
-            {/* Etiqueta autocerrada obligatoria con "/" al final */}
             <input
               id="campo-alumno"
               type="text"
               className="input"
               placeholder="Ej.: Elena Martínez"
-              readOnly={false}
+              value={nombreAlumno}
+              onChange={(e) => setNombreAlumno(e.target.value)}
             />
+
+            {/* Validación reactiva: solo avisamos si hay texto escrito pero no llega a 3 caracteres */}
+            {tieneError && (
+              <p role="alert" style={{ color: 'var(--red)', marginTop: '0.6rem', fontWeight: 600, fontSize: '0.9rem' }}>
+                El nombre debe tener al menos 3 caracteres.
+              </p>
+            )}
+
+            {esValido && (
+              <p style={{ color: 'var(--green)', marginTop: '0.6rem', fontWeight: 600, fontSize: '0.92rem' }}>
+                Bienvenido/a al portal, {nombreLimpio}
+              </p>
+            )}
           </div>
 
           <div className="box box-warn">
             <h3>Componentes en Mayúscula vs. HTML</h3>
-            <p style={{ marginBottom: '0.75rem', color: '#cbd5e1', fontSize: '0.9rem' }}>
+            <p style={{ marginBottom: '0.75rem', color: 'var(--text-soft)', fontSize: '0.9rem' }}>
               Abajo renderizamos un componente propio <code className="code-inline">&lt;EtiquetaInfo /&gt;</code>:
             </p>
             <EtiquetaInfo texto="Componente con inicial Mayúscula" />
             <br />
             <br />
-            <small style={{ color: '#94a3b8' }}>
+            <small style={{ color: 'var(--muted)' }}>
               Nota: los saltos de línea anteriores usan <code className="code-inline">&lt;br /&gt;</code> cerrado.
             </small>
           </div>
