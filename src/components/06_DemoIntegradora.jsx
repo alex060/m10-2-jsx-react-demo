@@ -1,14 +1,28 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import ResumenKPIs from './ResumenKPIs.jsx';
 
 // [CLAVE EXPOSICIÓN 6] DEMO INTEGRADORA DE TODAS LAS CARACTERÍSTICAS DE JSX
-// Reúne composición de componentes, props, listas con key, expresiones y renderizado condicional.
+// Reúne composición de componentes, props, listas con key, expresiones,
+// renderizado condicional y persistencia en localStorage.
+
+const CLAVE_STORAGE = 'm10_2_expedientes_dam2';
 
 const EXPEDIENTES_INICIALES = [
   { id: 101, nombre: 'Lucía Serrano', nota: 8.7, modulos: ['DI', 'PSP', 'AD'] },
   { id: 102, nombre: 'Marcos Vega', nota: 4.3, modulos: ['DI', 'SGE'] },
   { id: 103, nombre: 'Sofía Navarro', nota: 9.5, modulos: ['DI', 'PSP', 'AD', 'PMDM'] }
 ];
+
+function cargarExpedientesIniciales() {
+  try {
+    const guardado = localStorage.getItem(CLAVE_STORAGE);
+    if (!guardado) return EXPEDIENTES_INICIALES;
+    const parseado = JSON.parse(guardado);
+    return Array.isArray(parseado) ? parseado : EXPEDIENTES_INICIALES;
+  } catch {
+    return EXPEDIENTES_INICIALES;
+  }
+}
 
 function TarjetaExpediente({ alumno, seleccionado, onSeleccionar }) {
   const aprobado = alumno.nota >= 5;
@@ -48,11 +62,32 @@ function TarjetaExpediente({ alumno, seleccionado, onSeleccionar }) {
 }
 
 export default function DemoIntegradora() {
-  const [expedientes, setExpedientes] = useState(EXPEDIENTES_INICIALES);
+  const [expedientes, setExpedientes] = useState(cargarExpedientesIniciales);
+  const omitirGuardadoRef = useRef(false);
   const [soloAprobados, setSoloAprobados] = useState(false);
   const [busqueda, setBusqueda] = useState('');
   const [orden, setOrden] = useState('nota-desc');
   const [seleccionado, setSeleccionado] = useState(null);
+
+  // Guardamos automáticamente en localStorage cada vez que cambia la lista de expedientes
+  useEffect(() => {
+    if (omitirGuardadoRef.current) {
+      omitirGuardadoRef.current = false;
+      return;
+    }
+    try {
+      localStorage.setItem(CLAVE_STORAGE, JSON.stringify(expedientes));
+    } catch {
+      // Ignoramos errores de almacenamiento en entornos restringidos
+    }
+  }, [expedientes]);
+
+  const restablecerDatosIniciales = () => {
+    omitirGuardadoRef.current = true;
+    localStorage.removeItem(CLAVE_STORAGE);
+    setExpedientes(EXPEDIENTES_INICIALES);
+    setSeleccionado(null);
+  };
 
   // Estado del formulario controlado de alta
   const [nuevoNombre, setNuevoNombre] = useState('');
@@ -218,6 +253,14 @@ export default function DemoIntegradora() {
             onClick={() => setSoloAprobados((prev) => !prev)}
           >
             {soloAprobados ? 'Mostrar todos los alumnos' : 'Filtrar solo aprobados (>= 5)'}
+          </button>
+
+          <button
+            type="button"
+            className="btn btn-danger"
+            onClick={restablecerDatosIniciales}
+          >
+            Restablecer datos iniciales
           </button>
 
           {seleccionado && (
