@@ -21,39 +21,59 @@ const SECCIONES = [
 
 export default function App() {
   const [activa, setActiva] = useState('01');
+  const [temaClaro, setTemaClaro] = useState(false);
 
   // Localizamos dinámicamente el componente a renderizar según la pestaña activa
   const seccionActual = SECCIONES.find((sec) => sec.id === activa);
   const ComponenteActivo = seccionActual.componente;
 
   return (
-    <div className="layout">
-      <header className="header">
-        <div>
-          <h1>M10.2. JSX (JavaScript XML) con React</h1>
-          <p>Demostración interactiva para exposición en clase · Abre los archivos de src/components/ en VS Code</p>
-        </div>
-        <span className="pill">React 18 + Vite</span>
-      </header>
+    <div className={`app-shell ${temaClaro ? 'tema-claro' : 'tema-oscuro'}`}>
+      <div className="layout">
+        <header className="header">
+          <div>
+            <h1>M10.2. JSX (JavaScript XML) con React</h1>
+            <p>Demostración interactiva para exposición en clase · Abre los archivos de src/components/ en VS Code</p>
+          </div>
+          <div className="header-actions">
+            <span className="pill">React 18 + Vite</span>
+            {/* Cambia el estado booleano para alternar la clase del tema en el contenedor principal */}
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => setTemaClaro((prev) => !prev)}
+            >
+              {temaClaro ? 'Modo oscuro' : 'Modo claro'}
+            </button>
+          </div>
+        </header>
 
-      {/* Navegación generada dinámicamente con .map() y key única */}
-      <nav className="tabs" aria-label="Temas de JSX">
-        {SECCIONES.map((sec) => (
-          <button
-            key={sec.id}
-            type="button"
-            className={`tab-btn ${activa === sec.id ? 'active' : ''}`}
-            onClick={() => setActiva(sec.id)}
-          >
-            {sec.titulo}
-          </button>
-        ))}
-      </nav>
+        {/* Navegación generada dinámicamente con .map() y key única */}
+        <nav className="tabs" aria-label="Temas de JSX">
+          {SECCIONES.map((sec) => (
+            <button
+              key={sec.id}
+              type="button"
+              className={`tab-btn ${activa === sec.id ? 'active' : ''}`}
+              onClick={() => setActiva(sec.id)}
+            >
+              {sec.titulo}
+            </button>
+          ))}
+        </nav>
 
-      {/* Renderizamos el componente seleccionado */}
-      <main>
-        <ComponenteActivo />
-      </main>
+        {/* Renderizamos el componente seleccionado */}
+        <main className="main-content">
+          <ComponenteActivo />
+        </main>
+
+        <footer className="footer">
+          <p>
+            <strong>Alejandro Díaz</strong> · Módulo: Desarrollo de Interfaces (2º DAM) ·{' '}
+            {new Date().getFullYear()}
+          </p>
+        </footer>
+      </div>
     </div>
   );
 }
