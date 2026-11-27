@@ -1,34 +1,50 @@
 import { useState } from 'react';
 
-// ============================================================================
 // [CLAVE EXPOSICIÓN 5] EVENTOS EN JSX Y SEGURIDAD AUTOMÁTICA CONTRA XSS
-// ----------------------------------------------------------------------------
-// 1. EVENTOS:
-//    - En HTML: onclick="saludar()" (cadena de texto).
-//    - En JSX:  onClick={saludar}   (referencia a función en camelCase).
-//    - Si necesita argumentos: onClick={() => saludar('DAM2')}.
-//      ¡ERROR TÍPICO!: escribir onClick={saludar('DAM2')} ejecuta la función
-//      inmediatamente al renderizar, no al hacer clic.
-// 2. PREVENCIÓN DE XSS (Cross-Site Scripting):
-//    - JSX escapa automáticamente cualquier cadena insertada dentro de { }.
-//    - Si un atacante introduce `<script>` o `<img onerror=...>`, React lo
-//      pinta como texto plano seguro sin ejecutar código JavaScript.
-// ============================================================================
+// Los eventos pasan referencias de función (onClick={fn}) o lambdas para argumentos,
+// y JSX escapa cualquier HTML/JS dentro de { } evitando inyección XSS.
+
+const PAYLOADS_XSS = [
+  {
+    etiqueta: 'Cargar payload XSS de prueba 1 (script)',
+    valor: "<script>alert('XSS')</script>"
+  },
+  {
+    etiqueta: 'Cargar payload XSS de prueba 2 (img onerror)',
+    valor: '<img src="x" onerror="alert(\'XSS\')" />'
+  },
+  {
+    etiqueta: 'Cargar payload XSS de prueba 3 (svg onload)',
+    valor: '<svg onload="console.log(\'XSS ejecutado\')"><a href="javascript:alert(1)">Pulsa</a></svg>'
+  }
+];
 
 export default function EventosYSeguridadXSS() {
-  const [ultimoEvento, setUltimoEvento] = useState('Ninguno todavía');
+  const [historial, setHistorial] = useState([]);
   const [entradaUsuario, setEntradaUsuario] = useState(
-    "<img src=x onerror="alert('Ataque XSS')" /> <script>alert('Hack')</script>"
+    "<img src=x onerror=\"alert('Ataque XSS')\" /> <script>alert('Hack')</script>"
   );
 
-  // Manejador sin parámetros (se pasa como referencia: onClick={manejarClickSimple})
-  const manejarClickSimple = () => {
-    setUltimoEvento(`Clic simple registrado a las ${new Date().toLocaleTimeString()}`);
+  const registrarEvento = (descripcion) => {
+    const nuevo = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      texto: `${descripcion} (${new Date().toLocaleTimeString()})`
+    };
+    // Conservamos únicamente los últimos 5 eventos
+    setHistorial((prev) => [nuevo, ...prev].slice(0, 5));
   };
 
-  // Manejador con parámetros (requiere función flecha: onClick={() => manejarConParametro(...)})
+  const manejarClickSimple = () => {
+    registrarEvento('Clic simple con onClick={fn}');
+  };
+
   const manejarConParametro = (accion) => {
-    setUltimoEvento(`Acción ejecutada con parámetro: "${accion}"`);
+    registrarEvento(`Acción con parámetro: "${accion}"`);
+  };
+
+  const cargarPayload = (payload, numero) => {
+    setEntradaUsuario(payload);
+    registrarEvento(`Cargado payload XSS de prueba #${numero}`);
   };
 
   return (
@@ -40,16 +56,12 @@ export default function EventosYSeguridadXSS() {
 
       <div className="grid-2">
         <div className="box box-success">
-          <h3>Sintaxis de Eventos (Synthetic Events)</h3>
-          <p style={{ fontSize: '0.9rem', color: '#cbd5e1' }}>
-            Último evento: <strong style={{ color: '#38bdf8' }}>{ultimoEvento}</strong>
-          </p>
+          <h3>Historial de eventos (últimos 5)</h3>
+
           <div className="btn-row">
-            {/* Referencia directa a la función */}
             <button type="button" className="btn" onClick={manejarClickSimple}>
               onClick=&#123;fn&#125;
             </button>
-            {/* Función flecha para pasar argumentos sin ejecutar en el render */}
             <button
               type="button"
               className="btn btn-secondary"
@@ -57,7 +69,29 @@ export default function EventosYSeguridadXSS() {
             >
               onClick=&#123;() =&gt; fn(arg)&#125;
             </button>
+            <button
+              type="button"
+              className="btn btn-danger"
+              disabled={historial.length === 0}
+              onClick={() => setHistorial([])}
+            >
+              Limpiar historial
+            </button>
           </div>
+
+          {historial.length === 0 ? (
+            <p style={{ marginTop: '0.85rem', fontSize: '0.88rem', color: 'var(--muted)' }}>
+              No hay eventos registrados todavía. Pulsa algún botón para empezar.
+            </p>
+          ) : (
+            <ul className="list">
+              {historial.map((ev) => (
+                <li key={ev.id} className="list-item" style={{ fontSize: '0.86rem' }}>
+                  <span>{ev.texto}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         <div className="box box-warn">
@@ -70,18 +104,32 @@ export default function EventosYSeguridadXSS() {
             value={entradaUsuario}
             onChange={(e) => setEntradaUsuario(e.target.value)}
           />
+
+          <div className="btn-row">
+            {PAYLOADS_XSS.map((item, idx) => (
+              <button
+                key={item.etiqueta}
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => cargarPayload(item.valor, idx + 1)}
+              >
+                {item.etiqueta}
+              </button>
+            ))}
+          </div>
+
           <div
             style={{
               marginTop: '0.75rem',
               padding: '0.65rem',
-              backgroundColor: '#1e293b',
+              backgroundColor: 'var(--surface)',
+              border: '1px solid var(--border)',
               borderRadius: '8px',
               fontFamily: 'Consolas, monospace',
               fontSize: '0.85rem',
               wordBreak: 'break-all'
             }}
           >
-            {/* JSX escapa automáticamente esta cadena: NO se ejecuta el script */}
             Salida renderizada segura: {entradaUsuario}
           </div>
         </div>
