@@ -1,23 +1,15 @@
 import { useState } from 'react';
 
-// ============================================================================
 // [CLAVE EXPOSICIÓN 3] RENDERIZADO CONDICIONAL Y LA "TRAMPA DEL 0"
-// ----------------------------------------------------------------------------
-// 1. EARLY RETURN: Usar `if` antes del `return` principal para estados de carga.
-// 2. TERNARIO (`condición ? A : B`): Cuando existen dos ramas alternativas.
-// 3. OPERADOR `&&`: Para pintar un bloque solo si la condición es verdadera.
-// 4. TRAMPA CLÁSICA DE EXAMEN:
-//    `{notificaciones && <p>...</p>}` -> Si `notificaciones` vale 0, React
-//    NO lo ignora: pinta literalmente el número "0" en pantalla.
-//    SOLUCIÓN: Convertir siempre a booleano -> `{notificaciones > 0 && ...}`.
-// ============================================================================
+// Para usar && con contadores numéricos siempre convertimos a booleano (> 0)
+// para evitar que React renderice el número 0 suelto en el DOM.
 
 export default function RenderizadoCondicional() {
   const [cargando, setCargando] = useState(false);
   const [sesionIniciada, setSesionIniciada] = useState(true);
   const [notificaciones, setNotificaciones] = useState(0);
 
-  // 1. PATRÓN EARLY RETURN (fuera del JSX sí podemos usar `if` estándar)
+  // 1. PATRÓN EARLY RETURN
   if (cargando) {
     return (
       <section className="card">
@@ -34,7 +26,7 @@ export default function RenderizadoCondicional() {
     <section className="card">
       <h2>3. Renderizado Condicional (y la Trampa del 0)</h2>
       <p className="subtitle">
-        Demostración interactiva de los tres patrones de renderizado condicional en JSX.
+        Demostración interactiva de early return, ternario y operador lógico && sin bug de 0 en pantalla.
       </p>
 
       <div className="btn-row" style={{ marginBottom: '1rem' }}>
@@ -47,8 +39,13 @@ export default function RenderizadoCondicional() {
         <button type="button" className="btn" onClick={() => setNotificaciones((n) => n + 1)}>
           +1 Notificación ({notificaciones})
         </button>
-        <button type="button" className="btn btn-danger" onClick={() => setNotificaciones(0)}>
-          Poner a 0
+        <button
+          type="button"
+          className="btn btn-danger"
+          disabled={notificaciones === 0}
+          onClick={() => setNotificaciones(0)}
+        >
+          Marcar todas como leídas
         </button>
       </div>
 
@@ -66,27 +63,24 @@ export default function RenderizadoCondicional() {
           </p>
         </div>
 
-        {/* 3. OPERADOR && — COMPARATIVA CON Y SIN LA TRAMPA DEL 0 */}
-        <div className="box box-danger">
-          <h3>Demostración en vivo: la Trampa del 0</h3>
-          <p style={{ fontSize: '0.88rem', color: '#cbd5e1', marginBottom: '0.5rem' }}>
-            Pon el contador a <strong>0</strong> y observa la diferencia entre ambos bloques:
+        {/* 3. OPERADOR && CORREGIDO (SIN TRAMPA DEL 0) */}
+        <div className="box box-success">
+          <h3>Gestión segura de avisos (sin Trampa del 0)</h3>
+          <p style={{ fontSize: '0.88rem', color: 'var(--text-soft)', marginBottom: '0.6rem' }}>
+            La expresión <code className="code-inline">notificaciones &gt; 0 &amp;&amp; ...</code> evalúa un booleano estricto y evita pintar un <code className="code-inline">0</code> suelto.
           </p>
 
-          <p>
-            <strong>Incorrecto</strong> (<code className="code-inline">notificaciones &amp;&amp; ...</code>):{' '}
-            {/* BUG INTENCIONADO CON FINES DIDÁCTICOS: cuando vale 0, pinta "0" */}
-            <span style={{ color: '#f87171', fontWeight: 'bold' }}>
-              {notificaciones && <span>Tienes {notificaciones} avisos</span>}
-            </span>
-          </p>
+          {notificaciones > 0 && (
+            <p style={{ color: 'var(--amber)', fontWeight: 'bold' }}>
+              Tienes {notificaciones} {notificaciones === 1 ? 'aviso pendiente' : 'avisos pendientes'}
+            </p>
+          )}
 
-          <p style={{ marginTop: '0.4rem' }}>
-            <strong>Correcto</strong> (<code className="code-inline">notificaciones &gt; 0 &amp;&amp; ...</code>):{' '}
-            <span style={{ color: '#34d399', fontWeight: 'bold' }}>
-              {notificaciones > 0 && <span>Tienes {notificaciones} avisos</span>}
-            </span>
-          </p>
+          {notificaciones === 0 && (
+            <p style={{ color: 'var(--green)', fontWeight: 600 }}>
+              Estás al día. No tienes notificaciones pendientes
+            </p>
+          )}
         </div>
       </div>
 
